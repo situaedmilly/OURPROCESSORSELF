@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ourself:vm-payload-manifest:v2",
+  "title": "OURSELF VM Payload Manifest v2",
+  "description": "A new-build VM component declaration. Manifest validity never establishes payload bytes, integrity, custody, admission, boot, or recovery.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "manifest_id",
+    "state",
+    "created_for",
+    "target",
+    "lineage",
+    "components",
+    "boot_gate",
+    "execution_policy",
+    "declaration_boundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ourself.vm-payload-manifest.v2"
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^REVERSELF-WINARM64-GENESIS-[0-9]{3}$"
+    },
+    "state": {
+      "enum": [
+        "DECLARED_NOT_MATERIALIZED",
+        "MATERIALIZING",
+        "MATERIALIZED",
+        "INTEGRITY_VERIFIED",
+        "ADMITTED",
+        "BOOTED",
+        "WITNESSED",
+        "QUARANTINED"
+      ]
+    },
+    "created_for": {
+      "const": "REVERSELF_NEW_BUILD"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "guest_os_family",
+        "guest_architecture",
+        "virtualization_backend",
+        "utm_bundle_name",
+        "vm_uuid",
+        "windows_release",
+        "runtime_version",
+        "firmware_family"
+      ],
+      "properties": {
+        "guest_os_family": {
+          "const": "Windows"
+        },
+        "guest_architecture": {
+          "const": "aarch64"
+        },
+        "virtualization_backend": {
+          "const": "QEMU"
+        },
+        "utm_bundle_name": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 160
+        },
+        "vm_uuid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "windows_release": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "runtime_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "firmware_family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lineage_type",
+        "historical_vm_uuid",
+        "historical_reference_role",
+        "imports_historical_payload",
+        "depends_on_historical_vm_recovery"
+      ],
+      "properties": {
+        "lineage_type": {
+          "const": "NEW_BUILD"
+        },
+        "historical_vm_uuid": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "historical_reference_role": {
+          "const": "FORENSIC_REFERENCE_ONLY"
+        },
+        "imports_historical_payload": {
+          "const": false
+        },
+        "depends_on_historical_vm_recovery": {
+          "const": false
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_id",
+          "role",
+          "state",
+          "byte_count",
+          "sha256",
+          "envelope_ref",
+          "storage_ref",
+          "depends_on"
+        ],
+        "properties": {
+          "component_id": {
+            "type": "string",
+            "pattern": "^component:[a-z0-9-]+$",
+            "minLength": 12,
+            "maxLength": 160
+          },
+          "role": {
+            "enum": [
+              "VM_CONFIGURATION",
+              "GUEST_DISK",
+              "QEMU_RUNTIME",
+              "FIRMWARE_CODE",
+              "FIRMWARE_VARIABLES",
+              "DEPENDENCY_LOCK",
+              "PRESERVATION_COPY",
+              "WORKING_COPY",
+              "OBSERVATION_EVIDENCE",
+              "CUSTODY_EVIDENCE",
+              "WITNESS_EVIDENCE"
+            ]
+          },
+          "state": {
+            "enum": [
+              "DECLARED",
+              "DECLARED_NOT_CREATED",
+              "DECLARED_NOT_SELECTED",
+              "NOT_OBSERVED",
+              "NOT_ESTABLISHED",
+              "MATERIALIZED",
+              "INTEGRITY_VERIFIED",
+              "ADMITTED",
+              "QUARANTINED"
+            ]
+          },
+          "byte_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "envelope_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 8,
+            "maxLength": 160
+          },
+          "storage_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 8,
+            "maxLength": 2048
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^component:[a-z0-9-]+$"
+            },
+            "uniqueItems": true
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "virtual_size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "per_vm_copy": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "boot_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ready",
+        "status",
+        "blockers"
+      ],
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "BLOCKED_PENDING_MATERIALIZATION_AND_EVIDENCE",
+            "MATERIALIZATION_IN_PROGRESS",
+            "BLOCKED_PENDING_ADMISSION",
+            "READY_FOR_SCOPED_BOOT",
+            "BOOT_OBSERVED",
+            "WITNESSED",
+            "QUARANTINED"
+          ]
+        },
+        "blockers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "execution_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "historical_source_immutable",
+        "original_vm_modification",
+        "qemu_installation_authorized",
+        "disk_mutation_authorized",
+        "broker_activity_authorized",
+        "restoration_authorized",
+        "boot_authorized"
+      ],
+      "properties": {
+        "historical_source_immutable": {
+          "const": true
+        },
+        "original_vm_modification": {
+          "const": false
+        },
+        "qemu_installation_authorized": {
+          "const": false
+        },
+        "disk_mutation_authorized": {
+          "const": false
+        },
+        "broker_activity_authorized": {
+          "const": false
+        },
+        "restoration_authorized": {
+          "const": false
+        },
+        "boot_authorized": {
+          "const": false
+        }
+      }
+    },
+    "declaration_boundary": {
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 2048
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "DECLARED_NOT_MATERIALIZED"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "properties": {
+              "vm_uuid": {
+                "type": "null"
+              }
+            },
+            "type": "object"
+          },
+          "components": {
+            "items": {
+              "properties": {
+                "byte_count": {
+                  "type": "null"
+                },
+                "sha256": {
+                  "type": "null"
+                },
+                "envelope_ref": {
+                  "type": "null"
+                },
+                "storage_ref": {
+                  "type": "null"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "boot_gate": {
+            "properties": {
+              "ready": {
+                "const": false
+              },
+              "status": {
+                "const": "BLOCKED_PENDING_MATERIALIZATION_AND_EVIDENCE"
+              }
+            },
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

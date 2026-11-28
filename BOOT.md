@@ -16,11 +16,12 @@ ECOSYSTEM FETCH → NORMALIZE → ADMIT → SUPERBIN/IR → ISA → MACHINE WORD
 
 ## Continuity gates
 
-1. Validate the versioned DATASELF continuity profile.
-2. Resolve canonical DATASELF envelopes and transition events.
-3. Verify exact payload bytes against SHA-256 and byte count.
-4. Verify the complete anchored transition journal.
-5. Resolve scoped authority/admission, storage custody, runtime compatibility, and witness evidence independently.
+1. Validate the DATASELF VM payload manifest v2 for a new-build declaration.
+2. Validate the versioned DATASELF continuity profile.
+3. Resolve canonical DATASELF envelopes and transition events.
+4. Verify exact payload bytes against SHA-256 and byte count.
+5. Verify the complete anchored transition journal.
+6. Resolve scoped authority/admission, storage custody, runtime compatibility, and witness evidence independently.
 
 The historical VM payload is forensic-only and is not a dependency of the new-build manifest REVERSELF-WINARM64-GENESIS-002. The new build still requires its own runtime, firmware, disk, configuration, exact payload bytes, storage admission, custody, isolated boot, and witness evidence.
 

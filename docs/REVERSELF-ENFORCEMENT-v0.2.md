@@ -31,7 +31,7 @@ An open journal prefix may be structurally valid but is reported incomplete and 
 
 ## Historical and new-build separation
 
-The original Windows ARM64 VM remains a separate forensic-preservation track. Its unresolved payload is not a prerequisite for the independent REVERSELF-WINARM64-GENESIS-002 new-build declaration. The new build has its own component graph and must materialize and verify its own QEMU runtime, firmware, guest disk, configuration, dependencies, envelopes, storage admission, custody, boot observations, and witness evidence. No historical disk or bundle is imported.
+The original Windows ARM64 VM remains a separate forensic-preservation track. Its unresolved payload is not a prerequisite for the independent REVERSELF-WINARM64-GENESIS-002 new-build declaration. The new build has its own component graph, validated by DATASELF VM payload manifest v2, and must materialize and verify its own QEMU runtime, firmware, guest disk, configuration, dependencies, envelopes, storage admission, custody, boot observations, and witness evidence. No historical disk or bundle is imported.
 
 ## Non-claims
 

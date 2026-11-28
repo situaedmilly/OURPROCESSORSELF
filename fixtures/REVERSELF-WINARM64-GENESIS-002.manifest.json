@@ -1,0 +1,65 @@
+{
+  "schema": "ourself.vm-payload-manifest.v2",
+  "manifest_id": "REVERSELF-WINARM64-GENESIS-002",
+  "state": "DECLARED_NOT_MATERIALIZED",
+  "created_for": "REVERSELF_NEW_BUILD",
+  "target": {
+    "guest_os_family": "Windows",
+    "guest_architecture": "aarch64",
+    "virtualization_backend": "QEMU",
+    "utm_bundle_name": "REVERSELF-WINARM64-GENESIS-002.utm",
+    "vm_uuid": null,
+    "windows_release": "UNSELECTED",
+    "runtime_version": "UNSELECTED",
+    "firmware_family": "UNSELECTED"
+  },
+  "lineage": {
+    "lineage_type": "NEW_BUILD",
+    "historical_vm_uuid": "195DFC9A-5C29-4AD5-87B3-C2241E820DBA",
+    "historical_reference_role": "FORENSIC_REFERENCE_ONLY",
+    "imports_historical_payload": false,
+    "depends_on_historical_vm_recovery": false
+  },
+  "components": [
+    {"component_id":"component:vm-configuration","role":"VM_CONFIGURATION","state":"DECLARED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:guest-disk","component:qemu-runtime","component:firmware-code","component:firmware-variables","component:dependency-lock"]},
+    {"component_id":"component:guest-disk","role":"GUEST_DISK","state":"DECLARED_NOT_CREATED","format":"UNSELECTED","virtual_size_bytes":null,"byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":[]},
+    {"component_id":"component:qemu-runtime","role":"QEMU_RUNTIME","state":"DECLARED_NOT_SELECTED","version":null,"platform":"darwin-aarch64","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:dependency-lock"]},
+    {"component_id":"component:firmware-code","role":"FIRMWARE_CODE","state":"DECLARED_NOT_SELECTED","family":null,"version":null,"byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:dependency-lock"]},
+    {"component_id":"component:firmware-variables","role":"FIRMWARE_VARIABLES","state":"DECLARED_NOT_CREATED","per_vm_copy":true,"byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:firmware-code"]},
+    {"component_id":"component:dependency-lock","role":"DEPENDENCY_LOCK","state":"DECLARED_NOT_CREATED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":[]},
+    {"component_id":"component:preservation-copy","role":"PRESERVATION_COPY","state":"DECLARED_NOT_CREATED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:guest-disk"]},
+    {"component_id":"component:working-copy","role":"WORKING_COPY","state":"DECLARED_NOT_CREATED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:preservation-copy"]},
+    {"component_id":"component:boot-observation","role":"OBSERVATION_EVIDENCE","state":"NOT_OBSERVED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:vm-configuration","component:working-copy"]},
+    {"component_id":"component:custody-evidence","role":"CUSTODY_EVIDENCE","state":"NOT_ESTABLISHED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:preservation-copy"]},
+    {"component_id":"component:witness-evidence","role":"WITNESS_EVIDENCE","state":"NOT_ESTABLISHED","byte_count":null,"sha256":null,"envelope_ref":null,"storage_ref":null,"depends_on":["component:boot-observation","component:custody-evidence"]}
+  ],
+  "boot_gate": {
+    "ready": false,
+    "status": "BLOCKED_PENDING_MATERIALIZATION_AND_EVIDENCE",
+    "blockers": [
+      "WINDOWS_RELEASE_NOT_SELECTED",
+      "QEMU_RUNTIME_NOT_SELECTED_OR_PINNED",
+      "FIRMWARE_CODE_NOT_SELECTED_OR_PINNED",
+      "FIRMWARE_VARIABLES_NOT_CREATED",
+      "GUEST_DISK_NOT_CREATED",
+      "VM_CONFIGURATION_NOT_CREATED",
+      "DEPENDENCY_LOCK_NOT_CREATED",
+      "PAYLOAD_BYTES_AND_HASHES_ABSENT",
+      "DATASELF_ENVELOPES_NOT_REGISTERED",
+      "CANONICAL_STORAGE_NOT_ADMITTED",
+      "INDEPENDENT_CUSTODY_NOT_ESTABLISHED",
+      "ISOLATED_BOOT_NOT_ATTEMPTED",
+      "OBSERVATION_RECONTACT_AND_WITNESS_NOT_ESTABLISHED"
+    ]
+  },
+  "execution_policy": {
+    "historical_source_immutable": true,
+    "original_vm_modification": false,
+    "qemu_installation_authorized": false,
+    "disk_mutation_authorized": false,
+    "broker_activity_authorized": false,
+    "restoration_authorized": false,
+    "boot_authorized": false
+  },
+  "declaration_boundary": "This manifest declares a new build target and required components. It contains no guest disk, UTM bundle, QEMU runtime payload, firmware bytes, or verified hashes. It does not claim payload integrity, custody admission, boot readiness, or recovery."
+}

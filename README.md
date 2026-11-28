@@ -27,6 +27,7 @@ npm run test:storage
 - The resolver validates complete canonical envelopes and transition events before checking identity bindings and hashing exact payload bytes.
 - The journal verifier enforces sequence-zero anchoring, event digests, nonce uniqueness, lifecycle ordering, authority/admission phase boundaries, predecessor recontact, immutable v1 storage/envelope identity, retirement evidence, strict RFC3339 calendar dates, and duplicate-key rejection through the raw-JSON entry point.
 - Shared canonicalization vectors are in `contracts/canonicalization-vectors.v1.json`.
+- The independent GENESIS-002 new-build manifest is validated against DATASELF VM payload manifest v2; its dependency graph is checked as a DAG and its declared-only state is tested.
 
 The historical Windows ARM64 VM remains a separate forensic-preservation track; its unresolved payload does not block the independent REVERSELF-WINARM64-GENESIS-002 new-build declaration. The new build is not boot-ready until its own runtime, firmware, disk, configuration, dependencies, payload hashes, storage admission, custody, observation, and witness gates are satisfied.
 

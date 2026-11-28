@@ -1,36 +1,42 @@
 {
-  "schema": "ourself.dataself-schema-source.v2",
+  "schema": "ourself.dataself-schema-source.v3",
   "authority_repository": "situaedmilly/OURSELF-DATABASE-ESTATE",
   "authority_branch": "reverself/continuity-selfthought-v0.1",
-  "authority_commit_sha": "12b400c0e6569ea8b246394ac655eda436eae198",
+  "authority_commit_sha": "9ef485e94aaf36ba131d7dbf8cb417da5f5ee749",
   "canonical_contracts": [
     {
       "path": "SCHEMAS/ourdata-envelope.v1.schema.json",
-      "blob_sha": "96ca17c4d81e8b292f3f64a09ebe9de1bbefc257",
-      "local_blob_sha": "96ca17c4d81e8b292f3f64a09ebe9de1bbefc257"
+      "blob_sha": "96ca17c4d81e8b292f3f64a09ebe9de1bbefc257"
     },
     {
       "path": "SCHEMAS/ourdata-transition.v1.schema.json",
-      "blob_sha": "ac322aaa81ebf800e5376e944ec7244f51ee57fa",
-      "local_blob_sha": "ac322aaa81ebf800e5376e944ec7244f51ee57fa"
+      "blob_sha": "ac322aaa81ebf800e5376e944ec7244f51ee57fa"
     },
     {
       "path": "SCHEMAS/reverself-continuity-profile.v1.schema.json",
       "blob_sha": "b6f5c4f60293d30cf6bf9cfd6663488b898417bd",
-      "local_blob_sha": "b6f5c4f60293d30cf6bf9cfd6663488b898417bd",
       "compatibility": "preserved historical v1"
     },
     {
       "path": "SCHEMAS/reverself-continuity-profile.v2.schema.json",
       "blob_sha": "f00c3d402cb5f3f9da17f6ff36d438f06b9b3e22",
-      "local_blob_sha": "f00c3d402cb5f3f9da17f6ff36d438f06b9b3e22",
-      "compatibility": "new versioned scoped-authority profile"
+      "compatibility": "versioned scoped-authority profile"
+    },
+    {
+      "path": "SCHEMAS/vm-payload-manifest.v2.schema.json",
+      "blob_sha": "81cffc6b311536cdecd992f1b0694e6b84d6adfb",
+      "compatibility": "strictly validates declaration-only new-build manifests"
     }
   ],
   "canonicalization_vectors": {
     "path": "CONTRACTS/canonicalization-vectors.v1.json",
-    "blob_sha": "cfc270abdedd5b5ce0976cc1e98109944e256c0f",
-    "local_blob_sha": "cfc270abdedd5b5ce0976cc1e98109944e256c0f"
+    "blob_sha": "cfc270abdedd5b5ce0976cc1e98109944e256c0f"
   },
-  "note": "Vendored copies are validation inputs only. DATASELF remains the canonical schema authority. V1 profile is preserved unchanged; v2 is explicitly versioned. Update copies only from a reconciled DATASELF commit."
+  "new_build_manifest": {
+    "path": "VM_PAYLOADS/REVERSELF-WINARM64-GENESIS-002/manifest.json",
+    "blob_sha": "f90e0e0afd7028d4671094a4fd70051316d47146",
+    "build_spec_path": "VM_PAYLOADS/REVERSELF-WINARM64-GENESIS-002/build-spec.md",
+    "build_spec_blob_sha": "53d432fc1c6455e6d9222fb8adac2084019cacd8"
+  },
+  "note": "Vendored copies are validation inputs only. DATASELF remains the canonical schema authority. Profile v1 is preserved unchanged; v2 contracts have distinct identities. New-build manifest is a declaration, not payload bytes or boot admission. Update copies only from a reconciled DATASELF commit."
 }
