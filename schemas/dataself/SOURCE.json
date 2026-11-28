@@ -38,5 +38,9 @@
     "build_spec_path": "VM_PAYLOADS/REVERSELF-WINARM64-GENESIS-002/build-spec.md",
     "build_spec_blob_sha": "53d432fc1c6455e6d9222fb8adac2084019cacd8"
   },
-  "note": "Vendored copies are validation inputs only. DATASELF remains the canonical schema authority. Profile v1 is preserved unchanged; v2 contracts have distinct identities. New-build manifest is a declaration, not payload bytes or boot admission. Update copies only from a reconciled DATASELF commit."
+  "note": "Vendored copies are validation inputs only. DATASELF remains the canonical schema authority. Profile v1 is preserved unchanged; v2 contracts have distinct identities. New-build manifest is a declaration, not payload bytes or boot admission. Update copies only from a reconciled DATASELF commit.",
+  "transition_errata": {
+    "path": "CONTRACTS/SOVEREIGN-DATA-TRANSITION-JOURNAL-v1-ERRATA-1.md",
+    "blob_sha": "2e573d18135893252920e94288641500dcea08e0"
+  }
 }

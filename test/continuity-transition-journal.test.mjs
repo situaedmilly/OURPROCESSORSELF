@@ -116,6 +116,13 @@ test("AUTHORIZED must not carry an admission reference before ADMITTED", () => {
   assert.ok(result.errors.includes("ADMISSION_MUST_REMAIN_NULL_UNTIL_ADMITTED:event:transition:0001:authorized"));
 });
 
+test("result digests and object sequence remain null until ACTUATED", () => {
+  const base = eventBase();
+  const proposed = seal({ ...base, result: { payload_sha256: "c".repeat(64), envelope_sha256: "d".repeat(64), object_sequence: 1 } });
+  const result = verifyTransitionJournal([proposed]);
+  assert.ok(result.errors.includes("RESULT_MUST_REMAIN_NULL_UNTIL_ACTUATED:event:transition:0001:proposed"));
+});
+
 test("rejects same-object transition overlap before predecessor recontact", () => {
   const first = createTransition();
   const secondBase = eventBase({ transition: "transition:update-0002", sequence: 5, previous: first[4].event_sha256, operation: "UPDATE", nonce: "b".repeat(64), preimageSha: "c".repeat(64), preimageSequence: 1, payload: "e".repeat(64) });

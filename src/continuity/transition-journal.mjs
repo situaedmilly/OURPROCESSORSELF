@@ -229,6 +229,12 @@ export function verifyTransitionJournal(events) {
       const expected = positivePhases[cursor];
       if (event.event_type !== expected) errors.push(`TRANSITION_PHASE_GAP_OR_REORDER:${transitionId}:${event.event_id}:EXPECTED_${expected}`);
       else cursor++;
+      if (["PROPOSED", "AUTHORIZED", "ADMITTED"].includes(event.event_type)) {
+        const result = event.result;
+        if (result?.payload_sha256 !== null || result?.envelope_sha256 !== null || result?.object_sequence !== null) {
+          errors.push(`RESULT_MUST_REMAIN_NULL_UNTIL_ACTUATED:${event.event_id}`);
+        }
+      }
       if (event.event_type === "AUTHORIZED") {
         if (!event.authority?.authority_ref) errors.push(`AUTHORITY_REFERENCE_REQUIRED:${event.event_id}`);
         if (event.authority?.admission_ref !== null) errors.push(`ADMISSION_MUST_REMAIN_NULL_UNTIL_ADMITTED:${event.event_id}`);
