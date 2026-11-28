@@ -22,6 +22,8 @@ ECOSYSTEM FETCH → NORMALIZE → ADMIT → SUPERBIN/IR → ISA → MACHINE WORD
 4. Verify the complete anchored transition journal.
 5. Resolve scoped authority/admission, storage custody, runtime compatibility, and witness evidence independently.
 
+The historical VM payload is forensic-only and is not a dependency of the new-build manifest REVERSELF-WINARM64-GENESIS-002. The new build still requires its own runtime, firmware, disk, configuration, exact payload bytes, storage admission, custody, isolated boot, and witness evidence.
+
 The structural validator never returns restore readiness. Missing payloads, incomplete journals, unadmitted storage, and absent witnesses remain blockers; no VM is booted by this package.
 
 Machine validity ≠ OURSELF authority.

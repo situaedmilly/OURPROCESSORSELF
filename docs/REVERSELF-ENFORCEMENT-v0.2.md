@@ -29,6 +29,10 @@ The verifier enforces:
 
 An open journal prefix may be structurally valid but is reported incomplete and cannot satisfy launch admission.
 
+## Historical and new-build separation
+
+The original Windows ARM64 VM remains a separate forensic-preservation track. Its unresolved payload is not a prerequisite for the independent REVERSELF-WINARM64-GENESIS-002 new-build declaration. The new build has its own component graph and must materialize and verify its own QEMU runtime, firmware, guest disk, configuration, dependencies, envelopes, storage admission, custody, boot observations, and witness evidence. No historical disk or bundle is imported.
+
 ## Non-claims
 
 This implementation does not prove persistent journal custody, external authority truth, payload existence, independent replication, independent custody, runtime compatibility, actual VM boot, broker authorization, or witnessed recovery. The software launch gate remains fail-closed until independent evidence is supplied.
