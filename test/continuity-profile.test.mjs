@@ -28,7 +28,7 @@ function component(id, role) {
 }
 function profile(overrides = {}) {
   return {
-    schema: "ourself.reverself.continuity-profile.v1",
+    schema: "ourself.reverself.continuity-profile.v2",
     continuity_id: "REVERSELF-WINDOWS-MT5-001",
     subject: {
       vm_name: "Windows",
@@ -46,7 +46,17 @@ function profile(overrides = {}) {
     recovery: {
       target_reality: "SELFPI",
       source_immutable: true,
-      restore_authority: "ADMITTED",
+      restore_authority: {
+        status: "NOT_REQUESTED",
+        operation: "CREATE",
+        target_reality: "SELFPI",
+        target_instance_id: "WINDOWS_ARM64_RECOVERY",
+        preimage_sha256: null,
+        nonce: null,
+        authority_ref: null,
+        admission_ref: null,
+        capability: "reverself.restore",
+      },
       status: "PRESERVATION",
     },
     limitations: [],
@@ -171,6 +181,25 @@ test("unknown recovery lifecycle state fails structural validation", () => {
   const result = validateContinuityProfile(profile({ recovery }));
   assert.equal(result.valid, false);
   assert.ok(result.errors.includes("INVALID_RECOVERY_STATUS"));
+});
+
+test("component dependency cycles fail structural validation", () => {
+  const components = profile().components;
+  components[0] = { ...components[0], depends_on: [components[1].component_id] };
+  components[1] = { ...components[1], depends_on: [components[0].component_id] };
+  const result = validateContinuityProfile(profile({ components }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes("COMPONENT_DEPENDENCY_CYCLE"));
+});
+
+test("restore authority must bind the declared target reality", () => {
+  const recovery = {
+    ...profile().recovery,
+    restore_authority: { ...profile().recovery.restore_authority, target_reality: "OTHER_REALITY" },
+  };
+  const result = validateContinuityProfile(profile({ recovery }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes("RESTORE_AUTHORITY_TARGET_REALITY_MISMATCH"));
 });
 
 test("firmware and dependency artifacts are mandatory for boot readiness", () => {

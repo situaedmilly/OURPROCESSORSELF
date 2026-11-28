@@ -1,16 +1,12 @@
 import { createHash } from "node:crypto";
+import { validateDataSelfEnvelope, validateDataSelfTransitionEvent } from "./schema-validation.mjs";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /**
- * Resolve declared continuity references against an admitted, read-only DATASELF adapter.
- * Adapter contract:
- *   resolveEnvelope(envelopeId) -> canonical envelope object | null
- *   readPayload(envelope) -> Uint8Array | Buffer | null
- *   resolveTransitionEvent(eventId) -> canonical transition event | null
- *
- * This function performs exact envelope/payload binding checks and reference resolution.
- * It does not establish custody independence, authority, journal completeness, or witness independence.
+ * Resolve continuity references against an admitted, read-only DATASELF adapter.
+ * Full Draft 2020-12 validation is applied to every canonical envelope and transition event
+ * before any declared identity or payload bytes are trusted.
  */
 export async function resolveContinuityEvidence(profile, adapter) {
   const errors = [];
@@ -34,7 +30,12 @@ export async function resolveContinuityEvidence(profile, adapter) {
       errors.push(`ENVELOPE_NOT_FOUND:${component.component_id}`);
       continue;
     }
-    if (envelope.schema !== "ourdata.envelope.v1") errors.push(`ENVELOPE_SCHEMA_MISMATCH:${component.component_id}`);
+    const envelopeSchema = validateDataSelfEnvelope(envelope);
+    if (!envelopeSchema.valid) {
+      errors.push(`ENVELOPE_SCHEMA_INVALID:${component.component_id}`);
+      for (const issue of envelopeSchema.errors) errors.push(`ENVELOPE_SCHEMA:${component.component_id}:${issue.instancePath || "/"}:${issue.keyword}`);
+      continue;
+    }
     for (const field of ["envelope_id", "object_id", "reality_id", "instance_id"]) {
       if (envelope[field] !== binding[field]) errors.push(`ENVELOPE_${field.toUpperCase()}_MISMATCH:${component.component_id}`);
     }
@@ -61,7 +62,7 @@ export async function resolveContinuityEvidence(profile, adapter) {
       errors.push(`PAYLOAD_INTEGRITY_MISMATCH:${component.component_id}`);
     }
 
-    for (const eventId of binding.transition_event_refs) {
+    for (const eventId of binding.transition_event_refs ?? []) {
       let event;
       try { event = await adapter.resolveTransitionEvent(eventId); }
       catch { errors.push(`TRANSITION_LOOKUP_FAILED:${eventId}`); continue; }
@@ -69,9 +70,15 @@ export async function resolveContinuityEvidence(profile, adapter) {
         errors.push(`TRANSITION_EVENT_NOT_FOUND:${eventId}`);
         continue;
       }
-      if (event.schema !== "ourdata.transition-event.v1" || event.event_id !== eventId ||
-          event.object_id !== binding.object_id || event.reality_id !== binding.reality_id ||
-          event.instance_id !== binding.instance_id || event.target?.envelope_id !== binding.envelope_id) {
+      const eventSchema = validateDataSelfTransitionEvent(event);
+      if (!eventSchema.valid) {
+        errors.push(`TRANSITION_SCHEMA_INVALID:${eventId}`);
+        for (const issue of eventSchema.errors) errors.push(`TRANSITION_SCHEMA:${eventId}:${issue.instancePath || "/"}:${issue.keyword}`);
+        continue;
+      }
+      if (event.event_id !== eventId || event.object_id !== binding.object_id ||
+          event.reality_id !== binding.reality_id || event.instance_id !== binding.instance_id ||
+          event.target?.envelope_id !== binding.envelope_id) {
         errors.push(`TRANSITION_EVENT_BINDING_MISMATCH:${eventId}`);
       }
     }

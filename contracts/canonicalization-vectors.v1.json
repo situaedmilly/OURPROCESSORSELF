@@ -1,0 +1,26 @@
+{
+  "schema": "ourself.canonicalization-vectors.v1",
+  "algorithm": "OURDATASELFBASE-TRANSITION-JOURNAL-v1",
+  "rules": [
+    "UTF-8 JSON",
+    "Object keys sorted lexicographically at every depth by UTF-8 byte order",
+    "Compact separators and no insignificant whitespace",
+    "Arrays preserve original order",
+    "Strings are not Unicode-normalized",
+    "Numbers must be safe integers",
+    "event_sha256 is omitted from the digest preimage"
+  ],
+  "vectors": [
+    {
+      "id": "nested-unicode-array-order",
+      "input": {
+        "z": 1,
+        "a": { "beta": "é", "alpha": 2 },
+        "list": [3, 1],
+        "event_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "canonical_utf8": "{\"a\":{\"alpha\":2,\"beta\":\"é\"},\"list\":[3,1],\"z\":1}",
+      "sha256": "1e3d50ef26713b23f1448451956e1227cae532abb3b71c396446a3af67e413fe"
+    }
+  ]
+}

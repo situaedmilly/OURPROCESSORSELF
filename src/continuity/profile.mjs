@@ -1,27 +1,15 @@
-const PROFILE_SCHEMA = "ourself.reverself.continuity-profile.v1";
-const PAYLOAD_STATES = new Set([
-  "UNKNOWN", "DECLARED", "LOCATED", "OBSERVED",
-  "INTEGRITY_VERIFIED", "ADMITTED", "QUARANTINED", "MISSING",
-]);
-const ROLES = new Set([
-  "VM_CONFIGURATION", "GUEST_DISK", "DISK_BACKING_FILE",
-  "FIRMWARE_CODE", "FIRMWARE_VARIABLES", "QEMU_RUNTIME",
-  "DEPENDENCY_LOCK", "PRESERVATION_COPY", "WORKING_COPY",
-  "OBSERVATION_EVIDENCE", "CUSTODY_EVIDENCE", "WITNESS_EVIDENCE",
-]);
-const RESTORE_AUTHORITIES = new Set(["NOT_REQUESTED", "PENDING", "ADMITTED", "REJECTED"]);
-const RECOVERY_STATUSES = new Set(["DISCOVERY", "ACQUISITION", "PRESERVATION", "ADMISSION", "RESTORE_READY", "RESTORING", "OBSERVING", "RECONTACT", "WITNESSING", "RECOVERY_BLOCKED", "RECOVERED", "QUARANTINED"]);
+import { validateContinuityProfileSchema } from "./schema-validation.mjs";
+
 const REQUIRED_RESTORE_ROLES = [
-  "VM_CONFIGURATION", "GUEST_DISK",
-  "QEMU_RUNTIME", "FIRMWARE_CODE", "FIRMWARE_VARIABLES",
-  "DEPENDENCY_LOCK", "PRESERVATION_COPY",
+  "VM_CONFIGURATION", "GUEST_DISK", "QEMU_RUNTIME", "FIRMWARE_CODE",
+  "FIRMWARE_VARIABLES", "DEPENDENCY_LOCK", "PRESERVATION_COPY",
 ];
 const SHA256 = /^[a-f0-9]{64}$/;
 
-/** Structural-only validator. It never resolves envelopes or reads payload bytes. */
+/** Strict DATASELF-schema validation plus non-schema cross-reference checks. */
 export function validateContinuityProfile(profile) {
-  const errors = [];
   const blockers = [];
+  const errors = [];
   if (!isRecord(profile)) {
     return Object.freeze({
       valid: false,
@@ -29,105 +17,103 @@ export function validateContinuityProfile(profile) {
       restore_gate: Object.freeze({ ready: false, blockers: Object.freeze(["PROFILE_NOT_OBJECT"]) }),
     });
   }
-  if (profile.schema !== PROFILE_SCHEMA) errors.push("UNSUPPORTED_SCHEMA");
-  if (typeof profile.continuity_id !== "string" || profile.continuity_id.length < 8) errors.push("INVALID_CONTINUITY_ID");
 
-  const subject = profile.subject;
-  if (!isRecord(subject)) errors.push("SUBJECT_NOT_OBJECT");
-  else {
-    if (typeof subject.vm_name !== "string" || !subject.vm_name.trim()) errors.push("INVALID_VM_NAME");
-    if (typeof subject.vm_uuid !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subject.vm_uuid)) errors.push("INVALID_VM_UUID");
-    if (subject.backend !== "QEMU") errors.push("UNSUPPORTED_BACKEND");
-    if (!["aarch64", "x86_64", "other"].includes(subject.guest_architecture)) errors.push("INVALID_GUEST_ARCHITECTURE");
-    if (typeof subject.application_context !== "string" || !subject.application_context.trim()) errors.push("INVALID_APPLICATION_CONTEXT");
+  const schema = validateContinuityProfileSchema(profile);
+  for (const issue of schema.errors) {
+    errors.push(`PROFILE_SCHEMA_INVALID:${issue.instancePath || "/"}:${issue.keyword}:${issue.message}`);
+    if (issue.keyword === "required" && issue.params?.missingProperty === "envelope_binding") errors.push("ENVELOPE_BINDING_REQUIRED");
+    if (issue.instancePath?.endsWith("/transition_event_refs") && issue.keyword === "minItems") errors.push("INVALID_TRANSITION_EVENT_REFS");
   }
+  if (profile.recovery?.source_immutable !== true) errors.push("SOURCE_MUST_REMAIN_IMMUTABLE");
+  if (!["DISCOVERY","ACQUISITION","PRESERVATION","ADMISSION","RESTORE_READY","RESTORING","OBSERVING","RECONTACT","WITNESSING","RECOVERY_BLOCKED","RECOVERED","QUARANTINED"].includes(profile.recovery?.status)) errors.push("INVALID_RECOVERY_STATUS");
 
-  const components = profile.components;
+  const components = Array.isArray(profile.components) ? profile.components : [];
   const componentIds = new Set();
   const componentsByRole = new Map();
-  if (!Array.isArray(components) || components.length === 0) errors.push("COMPONENTS_REQUIRED");
-  else {
-    for (const component of components) {
-      if (!isRecord(component)) { errors.push("COMPONENT_NOT_OBJECT"); continue; }
-      const id = component.component_id;
-      if (typeof id !== "string" || id.length < 8) errors.push("INVALID_COMPONENT_ID");
-      else if (componentIds.has(id)) errors.push("DUPLICATE_COMPONENT_ID");
-      else componentIds.add(id);
+  for (const component of components) {
+    if (!isRecord(component)) continue;
+    const id = component.component_id ?? "UNKNOWN";
+    if (typeof component.component_id === "string") {
+      if (componentIds.has(component.component_id)) errors.push("DUPLICATE_COMPONENT_ID");
+      componentIds.add(component.component_id);
+    }
+    if (typeof component.role === "string") {
+      const list = componentsByRole.get(component.role) ?? [];
+      list.push(component);
+      componentsByRole.set(component.role, list);
+    }
+    if (component.payload_state === "QUARANTINED" || component.payload_state === "MISSING") {
+      blockers.push(`COMPONENT_${component.payload_state}:${id}`);
+    }
+    if (component.payload_state === "ADMITTED") blockers.push(`ADMISSION_IS_NOT_INTEGRITY:${id}`);
+    if (component.payload_state !== "INTEGRITY_VERIFIED") blockers.push(`COMPONENT_BYTES_NOT_VERIFIED:${id}`);
 
-      if (!ROLES.has(component.role)) errors.push("INVALID_COMPONENT_ROLE");
-      else {
-        const list = componentsByRole.get(component.role) ?? [];
-        list.push(component);
-        componentsByRole.set(component.role, list);
+    const binding = component.envelope_binding;
+    if (isRecord(binding)) {
+      if (component.envelope_ref !== binding.envelope_id) errors.push("ENVELOPE_REFERENCE_MISMATCH");
+      if (binding.content_key !== `sha256:${binding.payload_sha256}`) errors.push("CONTENT_KEY_DIGEST_MISMATCH");
+      if (binding.lifecycle !== "INTEGRITY_VERIFIED") blockers.push(`ENVELOPE_NOT_INTEGRITY_VERIFIED:${id}`);
+      if (Array.isArray(binding.transition_event_refs) && binding.transition_event_refs.length > 0) {
+        blockers.push(`TRANSITION_EVENTS_NOT_RESOLVED:${id}`);
       }
-      if (typeof component.envelope_ref !== "string" || !component.envelope_ref.trim()) errors.push("INVALID_ENVELOPE_REF");
-      if (!PAYLOAD_STATES.has(component.payload_state)) errors.push("INVALID_PAYLOAD_STATE");
-      if (component.payload_state === "QUARANTINED" || component.payload_state === "MISSING") {
-        blockers.push(`COMPONENT_${component.payload_state}:${id ?? "UNKNOWN"}`);
-      }
-      if (component.payload_state === "ADMITTED") blockers.push(`ADMISSION_IS_NOT_INTEGRITY:${id ?? "UNKNOWN"}`);
-      if (component.payload_state !== "INTEGRITY_VERIFIED") blockers.push(`COMPONENT_BYTES_NOT_VERIFIED:${id ?? "UNKNOWN"}`);
-
-      const binding = component.envelope_binding;
-      if (!isRecord(binding)) {
-        errors.push("ENVELOPE_BINDING_REQUIRED");
-        blockers.push(`ENVELOPE_BINDING_ABSENT:${id ?? "UNKNOWN"}`);
-      } else {
-        if (typeof binding.envelope_id !== "string" || !binding.envelope_id.trim()) errors.push("INVALID_BOUND_ENVELOPE_ID");
-        if (component.envelope_ref !== binding.envelope_id) errors.push("ENVELOPE_REFERENCE_MISMATCH");
-        if (typeof binding.object_id !== "string" || !binding.object_id.trim()) errors.push("INVALID_BOUND_OBJECT_ID");
-        if (typeof binding.reality_id !== "string" || !binding.reality_id.trim()) errors.push("INVALID_BOUND_REALITY_ID");
-        if (typeof binding.instance_id !== "string" || !binding.instance_id.trim()) errors.push("INVALID_BOUND_INSTANCE_ID");
-        if (typeof binding.payload_sha256 !== "string" || !SHA256.test(binding.payload_sha256)) errors.push("INVALID_BOUND_PAYLOAD_SHA256");
-        if (!Number.isSafeInteger(binding.byte_count) || binding.byte_count < 0) errors.push("INVALID_BOUND_BYTE_COUNT");
-        if (binding.content_key !== `sha256:${binding.payload_sha256}`) errors.push("CONTENT_KEY_DIGEST_MISMATCH");
-        if (binding.lifecycle !== "INTEGRITY_VERIFIED") blockers.push(`ENVELOPE_NOT_INTEGRITY_VERIFIED:${id ?? "UNKNOWN"}`);
-        if (!Array.isArray(binding.transition_event_refs) || binding.transition_event_refs.length === 0 ||
-            binding.transition_event_refs.some((ref) => typeof ref !== "string" || !ref.trim()) ||
-            new Set(binding.transition_event_refs).size !== binding.transition_event_refs.length) {
-          errors.push("INVALID_TRANSITION_EVENT_REFS");
-        } else {
-          blockers.push(`TRANSITION_EVENTS_NOT_RESOLVED:${id ?? "UNKNOWN"}`);
-        }
-      }
-
-      if (component.depends_on !== undefined) {
-        if (!Array.isArray(component.depends_on) || new Set(component.depends_on).size !== component.depends_on.length) errors.push("INVALID_COMPONENT_DEPENDENCIES");
-        else for (const dependency of component.depends_on) {
-          if (typeof dependency !== "string" || !dependency.trim()) errors.push("INVALID_DEPENDENCY_ID");
-          else if (!Array.isArray(components) || !components.some((candidate) => candidate?.component_id === dependency)) errors.push("UNRESOLVED_COMPONENT_DEPENDENCY");
+    }
+    if (Array.isArray(component.depends_on)) {
+      for (const dependency of component.depends_on) {
+        if (dependency === component.component_id) errors.push("SELF_COMPONENT_DEPENDENCY");
+        if (!components.some((candidate) => candidate?.component_id === dependency)) {
+          errors.push("UNRESOLVED_COMPONENT_DEPENDENCY");
         }
       }
     }
   }
+
+  // Dependency graph must be a DAG: a valid reference set can still encode an impossible boot order.
+  const byId = new Map(components.filter(isRecord).map((item) => [item.component_id, item]));
+  const visiting = new Set();
+  const visited = new Set();
+  const visit = (id) => {
+    if (visiting.has(id)) { errors.push("COMPONENT_DEPENDENCY_CYCLE"); return; }
+    if (visited.has(id)) return;
+    visiting.add(id);
+    const node = byId.get(id);
+    for (const dependency of Array.isArray(node?.depends_on) ? node.depends_on : []) {
+      if (byId.has(dependency)) visit(dependency);
+    }
+    visiting.delete(id);
+    visited.add(id);
+  };
+  for (const id of byId.keys()) visit(id);
 
   for (const role of REQUIRED_RESTORE_ROLES) {
     const matches = componentsByRole.get(role) ?? [];
     if (matches.length === 0) blockers.push(`REQUIRED_COMPONENT_ABSENT:${role}`);
     for (const component of matches) {
-      if (component.payload_state !== "INTEGRITY_VERIFIED") blockers.push(`REQUIRED_COMPONENT_NOT_INTEGRITY_VERIFIED:${role}:${component.component_id ?? "UNKNOWN"}`);
+      if (component.payload_state !== "INTEGRITY_VERIFIED") {
+        blockers.push(`REQUIRED_COMPONENT_NOT_INTEGRITY_VERIFIED:${role}:${component.component_id ?? "UNKNOWN"}`);
+      }
     }
   }
 
   const recovery = profile.recovery;
-  if (!isRecord(recovery)) errors.push("RECOVERY_NOT_OBJECT");
-  else {
-    if (typeof recovery.target_reality !== "string" || !recovery.target_reality.trim()) errors.push("INVALID_TARGET_REALITY");
-    if (recovery.source_immutable !== true) errors.push("SOURCE_MUST_REMAIN_IMMUTABLE");
-    if (!RESTORE_AUTHORITIES.has(recovery.restore_authority)) errors.push("INVALID_RESTORE_AUTHORITY");
-    if (recovery.restore_authority !== "ADMITTED") blockers.push("RESTORE_AUTHORITY_NOT_ADMITTED");
-    if (!RECOVERY_STATUSES.has(recovery.status)) errors.push("INVALID_RECOVERY_STATUS");
+  if (isRecord(recovery)) {
+    const authority = recovery.restore_authority;
+    if (isRecord(authority)) {
+      if (authority.target_reality !== recovery.target_reality) errors.push("RESTORE_AUTHORITY_TARGET_REALITY_MISMATCH");
+      if (authority.status !== "ADMITTED") blockers.push("RESTORE_AUTHORITY_NOT_ADMITTED");
+      if (authority.status === "ADMITTED") {
+        if (!SHA256.test(authority.preimage_sha256 ?? "")) errors.push("RESTORE_AUTHORITY_PREIMAGE_NOT_BOUND");
+        if (!/^[a-f0-9]{64}$/.test(authority.nonce ?? "")) errors.push("RESTORE_AUTHORITY_NONCE_NOT_BOUND");
+        if (typeof authority.authority_ref !== "string" || !authority.authority_ref.trim()) errors.push("RESTORE_AUTHORITY_REFERENCE_MISSING");
+        if (typeof authority.admission_ref !== "string" || !authority.admission_ref.trim()) errors.push("RESTORE_ADMISSION_REFERENCE_MISSING");
+      }
+    }
     if (["RESTORE_READY", "RESTORING", "OBSERVING", "RECONTACT", "WITNESSING", "RECOVERED"].includes(recovery.status)) {
       blockers.push("UNVERIFIED_RECOVERY_STATUS_CLAIM");
     }
   }
-  if (!Array.isArray(profile.limitations) || profile.limitations.some((item) => typeof item !== "string" || !item.trim())) {
-    errors.push("LIMITATIONS_MUST_BE_STRING_ARRAY");
-  }
 
-  // This pure validator has no admitted resolver, byte reader, journal verifier,
-  // authority verifier, custody verifier, or independent witness. It must never
-  // return RESTORE_READY, even when supplied declarations appear internally consistent.
+  // This evaluator has no external resolver, byte reader, journal authority resolver,
+  // independent custodian, runtime compatibility verifier, or witness.
   blockers.push("EXTERNAL_ENVELOPE_RESOLUTION_NOT_PERFORMED");
   blockers.push("PAYLOAD_BYTE_VERIFICATION_NOT_PERFORMED");
   blockers.push("TRANSITION_LINEAGE_VERIFICATION_NOT_PERFORMED");
@@ -136,7 +122,7 @@ export function validateContinuityProfile(profile) {
   const uniqueErrors = [...new Set(errors)];
   const uniqueBlockers = [...new Set(blockers)];
   return Object.freeze({
-    valid: uniqueErrors.length === 0,
+    valid: schema.valid && uniqueErrors.length === 0,
     errors: Object.freeze(uniqueErrors),
     restore_gate: Object.freeze({ ready: false, blockers: Object.freeze(uniqueBlockers) }),
   });
