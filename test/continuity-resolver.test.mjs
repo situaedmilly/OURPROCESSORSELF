@@ -189,6 +189,54 @@ test("admitted authority is bound to the canonical transition operation, nonce, 
   assert.equal(result.resolved, true, JSON.stringify(result.errors));
 });
 
+test("authority reference binding respects PROPOSED, AUTHORIZED and ADMITTED journal phases", async () => {
+  const authority = {
+    status: "ADMITTED",
+    operation: "CREATE",
+    target_reality: envelope.reality_id,
+    target_instance_id: envelope.instance_id,
+    preimage_sha256: null,
+    expected_object_sequence: 0,
+    nonce: event.nonce,
+    authority_ref: "authority:create:guest-disk-001",
+    admission_ref: "admission:create:guest-disk-001",
+    capability: "data.create",
+  };
+  const authorized = seal({
+    ...event,
+    event_id: "event:guest-disk-001:authorized",
+    event_type: "AUTHORIZED",
+    journal_sequence: 1,
+    previous_event_sha256: event.event_sha256,
+    authority: { authority_ref: authority.authority_ref, admission_ref: null, capability: authority.capability },
+  });
+  const admitted = seal({
+    ...event,
+    event_id: "event:guest-disk-001:admitted",
+    event_type: "ADMITTED",
+    journal_sequence: 2,
+    previous_event_sha256: authorized.event_sha256,
+    authority: { authority_ref: authority.authority_ref, admission_ref: authority.admission_ref, capability: authority.capability },
+  });
+  const authorizedProfile = {
+    ...profile,
+    recovery: { restore_authority: authority },
+    components: [{
+      ...profile.components[0],
+      envelope_binding: {
+        ...profile.components[0].envelope_binding,
+        transition_event_refs: [event.event_id, authorized.event_id, admitted.event_id],
+      },
+    }],
+  };
+  const events = new Map([[event.event_id, event], [authorized.event_id, authorized], [admitted.event_id, admitted]]);
+  const result = await resolveContinuityEvidence(authorizedProfile, {
+    ...adapter,
+    resolveTransitionEvent: async (id) => events.get(id) ?? null,
+  });
+  assert.equal(result.resolved, true, JSON.stringify(result.errors));
+});
+
 test("resolver rejects schema-valid transition authority substitution", async () => {
   const authority = {
     status: "ADMITTED",

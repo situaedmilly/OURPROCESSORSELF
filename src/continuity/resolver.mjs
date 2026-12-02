@@ -89,8 +89,17 @@ export async function resolveContinuityEvidence(profile, adapter) {
         if (event.preimage?.expected_object_sequence !== authority.expected_object_sequence) errors.push(`TRANSITION_SEQUENCE_AUTHORITY_MISMATCH:${eventId}`);
         if (event.reality_id !== authority.target_reality) errors.push(`TRANSITION_TARGET_REALITY_AUTHORITY_MISMATCH:${eventId}`);
         if (event.instance_id !== authority.target_instance_id) errors.push(`TRANSITION_TARGET_INSTANCE_AUTHORITY_MISMATCH:${eventId}`);
-        if (event.authority?.authority_ref !== authority.authority_ref) errors.push(`TRANSITION_AUTHORITY_REFERENCE_MISMATCH:${eventId}`);
-        if (event.authority?.admission_ref !== authority.admission_ref) errors.push(`TRANSITION_ADMISSION_REFERENCE_MISMATCH:${eventId}`);
+        // Journal phases intentionally acquire authority/admission at different points.
+        // PROPOSED carries neither; AUTHORIZED carries authority only; ADMITTED and
+        // subsequent positive phases carry both. Compare only when the event binds a ref.
+        if (event.authority?.authority_ref != null &&
+            event.authority.authority_ref !== authority.authority_ref) {
+          errors.push(`TRANSITION_AUTHORITY_REFERENCE_MISMATCH:${eventId}`);
+        }
+        if (event.authority?.admission_ref != null &&
+            event.authority.admission_ref !== authority.admission_ref) {
+          errors.push(`TRANSITION_ADMISSION_REFERENCE_MISMATCH:${eventId}`);
+        }
         if (event.authority?.capability !== authority.capability) errors.push(`TRANSITION_CAPABILITY_AUTHORITY_MISMATCH:${eventId}`);
       }
     }
