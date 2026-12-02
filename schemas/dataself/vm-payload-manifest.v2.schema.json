@@ -148,6 +148,7 @@
             "enum": [
               "VM_CONFIGURATION",
               "GUEST_DISK",
+              "DISK_BACKING_FILE",
               "QEMU_RUNTIME",
               "FIRMWARE_CODE",
               "FIRMWARE_VARIABLES",

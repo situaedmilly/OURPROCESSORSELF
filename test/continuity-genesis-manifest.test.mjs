@@ -46,6 +46,31 @@ test("GENESIS-002 declares components but claims no payload bytes or storage adm
   }
 });
 
+test("manifest validator rejects self-dependency and multi-node cycles", () => {
+  const self = structuredClone(manifest);
+  self.components[0].depends_on = [self.components[0].component_id];
+  const selfResult = validateVmPayloadManifest(self);
+  assert.equal(selfResult.valid, false);
+  assert.ok(selfResult.errors.some((error) => String(error).startsWith("MANIFEST_DEPENDENCY_CYCLE:")));
+
+  const cycle = structuredClone(manifest);
+  const a = cycle.components[0];
+  const b = cycle.components[1];
+  a.depends_on = [b.component_id];
+  b.depends_on = [a.component_id];
+  const cycleResult = validateVmPayloadManifest(cycle);
+  assert.equal(cycleResult.valid, false);
+  assert.ok(cycleResult.errors.some((error) => String(error).startsWith("MANIFEST_DEPENDENCY_CYCLE:")));
+});
+
+test("manifest validator rejects unresolved dependency references", () => {
+  const unresolved = structuredClone(manifest);
+  unresolved.components[0].depends_on = ["component:not-present"];
+  const result = validateVmPayloadManifest(unresolved);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => String(error).startsWith("MANIFEST_DEPENDENCY_UNRESOLVED:")));
+});
+
 test("GENESIS-002 dependency graph is complete and acyclic", () => {
   const ids = new Set(manifest.components.map((component) => component.component_id));
   for (const component of manifest.components) {

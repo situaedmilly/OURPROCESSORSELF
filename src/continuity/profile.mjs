@@ -101,7 +101,15 @@ export function validateContinuityProfile(profile) {
       if (authority.target_reality !== recovery.target_reality) errors.push("RESTORE_AUTHORITY_TARGET_REALITY_MISMATCH");
       if (authority.status !== "ADMITTED") blockers.push("RESTORE_AUTHORITY_NOT_ADMITTED");
       if (authority.status === "ADMITTED") {
-        if (!SHA256.test(authority.preimage_sha256 ?? "")) errors.push("RESTORE_AUTHORITY_PREIMAGE_NOT_BOUND");
+        if (authority.operation === "CREATE") {
+          if (authority.preimage_sha256 !== null || authority.expected_object_sequence !== 0) {
+            errors.push("RESTORE_CREATE_PREIMAGE_BINDING_INVALID");
+          }
+        } else if (!SHA256.test(authority.preimage_sha256 ?? "") ||
+                   !Number.isSafeInteger(authority.expected_object_sequence) ||
+                   authority.expected_object_sequence < 0) {
+          errors.push("RESTORE_AUTHORITY_PREIMAGE_SEQUENCE_NOT_BOUND");
+        }
         if (!/^[a-f0-9]{64}$/.test(authority.nonce ?? "")) errors.push("RESTORE_AUTHORITY_NONCE_NOT_BOUND");
         if (typeof authority.authority_ref !== "string" || !authority.authority_ref.trim()) errors.push("RESTORE_AUTHORITY_REFERENCE_MISSING");
         if (typeof authority.admission_ref !== "string" || !authority.admission_ref.trim()) errors.push("RESTORE_ADMISSION_REFERENCE_MISSING");

@@ -81,6 +81,18 @@ export async function resolveContinuityEvidence(profile, adapter) {
           event.target?.envelope_id !== binding.envelope_id) {
         errors.push(`TRANSITION_EVENT_BINDING_MISMATCH:${eventId}`);
       }
+      const authority = profile?.recovery?.restore_authority;
+      if (authority?.status === "ADMITTED") {
+        if (event.operation !== authority.operation) errors.push(`TRANSITION_OPERATION_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.nonce !== authority.nonce) errors.push(`TRANSITION_NONCE_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.preimage?.expected_sha256 !== authority.preimage_sha256) errors.push(`TRANSITION_PREIMAGE_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.preimage?.expected_object_sequence !== authority.expected_object_sequence) errors.push(`TRANSITION_SEQUENCE_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.reality_id !== authority.target_reality) errors.push(`TRANSITION_TARGET_REALITY_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.instance_id !== authority.target_instance_id) errors.push(`TRANSITION_TARGET_INSTANCE_AUTHORITY_MISMATCH:${eventId}`);
+        if (event.authority?.authority_ref !== authority.authority_ref) errors.push(`TRANSITION_AUTHORITY_REFERENCE_MISMATCH:${eventId}`);
+        if (event.authority?.admission_ref !== authority.admission_ref) errors.push(`TRANSITION_ADMISSION_REFERENCE_MISMATCH:${eventId}`);
+        if (event.authority?.capability !== authority.capability) errors.push(`TRANSITION_CAPABILITY_AUTHORITY_MISMATCH:${eventId}`);
+      }
     }
     resolved.push(component.component_id);
   }

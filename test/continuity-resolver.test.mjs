@@ -156,6 +156,78 @@ test("schema-invalid transition event cannot be resolved", async () => {
   assert.ok(result.errors.includes(`TRANSITION_SCHEMA_INVALID:${event.event_id}`));
 });
 
+test("admitted authority is bound to the canonical transition operation, nonce, preimage, sequence and refs", async () => {
+  const authority = {
+    status: "ADMITTED",
+    operation: "CREATE",
+    target_reality: envelope.reality_id,
+    target_instance_id: envelope.instance_id,
+    preimage_sha256: null,
+    expected_object_sequence: 0,
+    nonce: event.nonce,
+    authority_ref: "authority:create:guest-disk-001",
+    admission_ref: "admission:create:guest-disk-001",
+    capability: "data.create",
+  };
+  const admittedEvent = seal({
+    ...event,
+    event_type: "ADMITTED",
+    authority: {
+      authority_ref: authority.authority_ref,
+      admission_ref: authority.admission_ref,
+      capability: authority.capability,
+    },
+  });
+  const authorizedProfile = {
+    ...profile,
+    recovery: { restore_authority: authority },
+  };
+  const result = await resolveContinuityEvidence(authorizedProfile, {
+    ...adapter,
+    resolveTransitionEvent: async (id) => id === admittedEvent.event_id ? admittedEvent : null,
+  });
+  assert.equal(result.resolved, true, JSON.stringify(result.errors));
+});
+
+test("resolver rejects schema-valid transition authority substitution", async () => {
+  const authority = {
+    status: "ADMITTED",
+    operation: "CREATE",
+    target_reality: envelope.reality_id,
+    target_instance_id: envelope.instance_id,
+    preimage_sha256: null,
+    expected_object_sequence: 0,
+    nonce: "b".repeat(64),
+    authority_ref: "authority:create:guest-disk-001",
+    admission_ref: "admission:create:guest-disk-001",
+    capability: "data.create",
+  };
+  const substituted = seal({
+    ...event,
+    event_type: "ADMITTED",
+    operation: "UPDATE",
+    nonce: "c".repeat(64),
+    authority: {
+      authority_ref: "authority:substituted",
+      admission_ref: "admission:substituted",
+      capability: "data.write",
+    },
+  });
+  const result = await resolveContinuityEvidence({
+    ...profile,
+    recovery: { restore_authority: authority },
+  }, {
+    ...adapter,
+    resolveTransitionEvent: async (id) => id === substituted.event_id ? substituted : null,
+  });
+  assert.equal(result.resolved, false);
+  assert.ok(result.errors.includes("TRANSITION_OPERATION_AUTHORITY_MISMATCH:" + event.event_id));
+  assert.ok(result.errors.includes("TRANSITION_NONCE_AUTHORITY_MISMATCH:" + event.event_id));
+  assert.ok(result.errors.includes("TRANSITION_AUTHORITY_REFERENCE_MISMATCH:" + event.event_id));
+  assert.ok(result.errors.includes("TRANSITION_ADMISSION_REFERENCE_MISMATCH:" + event.event_id));
+  assert.ok(result.errors.includes("TRANSITION_CAPABILITY_AUTHORITY_MISMATCH:" + event.event_id));
+});
+
 test("missing read-only adapter fails closed", async () => {
   const result = await resolveContinuityEvidence(profile, {});
   assert.equal(result.resolved, false);

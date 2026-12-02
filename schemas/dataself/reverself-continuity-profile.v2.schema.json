@@ -233,7 +233,8 @@
             "nonce",
             "authority_ref",
             "admission_ref",
-            "capability"
+            "capability",
+            "expected_object_sequence"
           ],
           "properties": {
             "status": {
@@ -298,6 +299,14 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 256
+            },
+            "expected_object_sequence": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "allOf": [
@@ -315,7 +324,10 @@
               "then": {
                 "properties": {
                   "preimage_sha256": {
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "nonce": {
                     "type": "string"
@@ -327,6 +339,11 @@
                   "admission_ref": {
                     "type": "string",
                     "minLength": 8
+                  },
+                  "expected_object_sequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 }
               }
@@ -355,6 +372,69 @@
                   },
                   "admission_ref": {
                     "type": "null"
+                  },
+                  "expected_object_sequence": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "ADMITTED"
+                  },
+                  "operation": {
+                    "const": "CREATE"
+                  }
+                },
+                "required": [
+                  "status",
+                  "operation"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "preimage_sha256": {
+                    "type": "null"
+                  },
+                  "expected_object_sequence": {
+                    "const": 0
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "ADMITTED"
+                  },
+                  "operation": {
+                    "enum": [
+                      "UPDATE",
+                      "REPAIR_AFTER_DRIFT",
+                      "ADOPT_EXISTING",
+                      "RETIRE"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "operation"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "preimage_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "expected_object_sequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 }
               }

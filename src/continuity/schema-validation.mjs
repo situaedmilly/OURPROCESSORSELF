@@ -31,4 +31,30 @@ function result(validator, value) {
 export const validateDataSelfEnvelope = (value) => result(validators.envelope, value);
 export const validateDataSelfTransitionEvent = (value) => result(validators.transition, value);
 export const validateContinuityProfileSchema = (value) => result(validators.profile, value);
-export const validateVmPayloadManifest = (value) => result(validators.vmPayloadManifest, value);
+export function validateVmPayloadManifest(value) {
+  const structural = result(validators.vmPayloadManifest, value);
+  const errors = [...structural.errors];
+  if (structural.valid && Array.isArray(value?.components)) {
+    const byId = new Map();
+    for (const component of value.components) {
+      if (byId.has(component.component_id)) errors.push(`MANIFEST_DUPLICATE_COMPONENT_ID:${component.component_id}`);
+      byId.set(component.component_id, component);
+    }
+    const visiting = new Set();
+    const visited = new Set();
+    const visit = (id) => {
+      if (visiting.has(id)) { errors.push(`MANIFEST_DEPENDENCY_CYCLE:${id}`); return; }
+      if (visited.has(id)) return;
+      visiting.add(id);
+      const component = byId.get(id);
+      for (const dependency of component?.depends_on ?? []) {
+        if (!byId.has(dependency)) errors.push(`MANIFEST_DEPENDENCY_UNRESOLVED:${id}:${dependency}`);
+        else visit(dependency);
+      }
+      visiting.delete(id);
+      visited.add(id);
+    };
+    for (const id of byId.keys()) visit(id);
+  }
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors) });
+}

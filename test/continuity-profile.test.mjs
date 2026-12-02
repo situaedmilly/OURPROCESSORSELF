@@ -52,6 +52,7 @@ function profile(overrides = {}) {
         target_reality: "SELFPI",
         target_instance_id: "WINDOWS_ARM64_RECOVERY",
         preimage_sha256: null,
+        expected_object_sequence: null,
         nonce: null,
         authority_ref: null,
         admission_ref: null,
@@ -200,6 +201,56 @@ test("restore authority must bind the declared target reality", () => {
   const result = validateContinuityProfile(profile({ recovery }));
   assert.equal(result.valid, false);
   assert.ok(result.errors.includes("RESTORE_AUTHORITY_TARGET_REALITY_MISMATCH"));
+});
+
+test("CREATE restore authority binds null preimage and object sequence zero", () => {
+  const recovery = {
+    ...profile().recovery,
+    restore_authority: {
+      ...profile().recovery.restore_authority,
+      status: "ADMITTED",
+      preimage_sha256: null,
+      expected_object_sequence: 0,
+      nonce: "b".repeat(64),
+      authority_ref: "authority:create:001",
+      admission_ref: "admission:create:001",
+    },
+  };
+  const result = validateContinuityProfile(profile({ recovery }));
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+});
+
+test("CREATE authority rejects a fabricated non-null preimage", () => {
+  const recovery = {
+    ...profile().recovery,
+    restore_authority: {
+      ...profile().recovery.restore_authority,
+      status: "ADMITTED",
+      preimage_sha256: "a".repeat(64),
+      expected_object_sequence: 1,
+      nonce: "b".repeat(64),
+      authority_ref: "authority:create:001",
+      admission_ref: "admission:create:001",
+    },
+  };
+  const result = validateContinuityProfile(profile({ recovery }));
+  assert.equal(result.valid, false);
+});
+
+test("UPDATE authority requires a digest and safe expected sequence", () => {
+  const authority = {
+    ...profile().recovery.restore_authority,
+    status: "ADMITTED",
+    operation: "UPDATE",
+    preimage_sha256: "a".repeat(64),
+    expected_object_sequence: 1,
+    nonce: "b".repeat(64),
+    authority_ref: "authority:update:001",
+    admission_ref: "admission:update:001",
+  };
+  assert.equal(validateContinuityProfile(profile({ recovery: { ...profile().recovery, restore_authority: authority } })).valid, true);
+  const unsafe = { ...authority, expected_object_sequence: Number.MAX_SAFE_INTEGER + 1 };
+  assert.equal(validateContinuityProfile(profile({ recovery: { ...profile().recovery, restore_authority: unsafe } })).valid, false);
 });
 
 test("firmware and dependency artifacts are mandatory for boot readiness", () => {

@@ -81,7 +81,8 @@
         },
         "byte_count": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "sha256": {
           "type": "string",
@@ -230,7 +231,8 @@
       "properties": {
         "sequence": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "predecessor_envelope_id": {
           "type": [
