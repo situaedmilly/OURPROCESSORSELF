@@ -1,0 +1,50 @@
+{
+  "schema": "ourself.dataself-schema-source.v3",
+  "authority_repository": "situaedmilly/OURSELF-DATABASE-ESTATE",
+  "authority_branch": "reverself/continuity-selfthought-v0.1",
+  "authority_commit_sha": "3309c70ebfa38b50e4098767ba9d4ffe32050fa5",
+  "canonical_contracts": [
+    {
+      "path": "SCHEMAS/ourdata-envelope.v1.schema.json",
+      "blob_sha": "e8aa560de7700c42272e92cb8e45ae5fe0d3f42d"
+    },
+    {
+      "path": "SCHEMAS/ourdata-transition.v1.schema.json",
+      "blob_sha": "7d44ff0917c24c7b009bea1507adca037b933527"
+    },
+    {
+      "path": "SCHEMAS/reverself-continuity-profile.v1.schema.json",
+      "blob_sha": "b6f5c4f60293d30cf6bf9cfd6663488b898417bd",
+      "compatibility": "preserved historical v1"
+    },
+    {
+      "path": "SCHEMAS/reverself-continuity-profile.v2.schema.json",
+      "blob_sha": "705604427996c32aef7802bc57dd2bc02860ffa2",
+      "compatibility": "versioned scoped-authority profile"
+    },
+    {
+      "path": "SCHEMAS/vm-payload-manifest.v2.schema.json",
+      "blob_sha": "eee1274262639620c856b9d0dbeddde5c80ad224",
+      "compatibility": "strictly validates declaration-only new-build manifests"
+    }
+  ],
+  "canonicalization_vectors": {
+    "path": "CONTRACTS/canonicalization-vectors.v1.json",
+    "blob_sha": "cfc270abdedd5b5ce0976cc1e98109944e256c0f"
+  },
+  "new_build_manifest": {
+    "path": "VM_PAYLOADS/REVERSELF-WINARM64-GENESIS-002/manifest.json",
+    "blob_sha": "f90e0e0afd7028d4671094a4fd70051316d47146",
+    "build_spec_path": "VM_PAYLOADS/REVERSELF-WINARM64-GENESIS-002/build-spec.md",
+    "build_spec_blob_sha": "53d432fc1c6455e6d9222fb8adac2084019cacd8"
+  },
+  "note": "Vendored copies are validation inputs only. DATASELF remains the canonical schema authority. Profile v1 is preserved unchanged; v2 contracts have distinct identities. New-build manifest is a declaration, not payload bytes or boot admission. Update copies only from a reconciled DATASELF commit.",
+  "transition_errata": {
+    "path": "CONTRACTS/SOVEREIGN-DATA-TRANSITION-JOURNAL-v1-ERRATA-1.md",
+    "blob_sha": "2e573d18135893252920e94288641500dcea08e0"
+  },
+  "schema_compatibility_errata": {
+    "path": "CONTRACTS/REVERSELF-SCHEMA-COMPATIBILITY-ERRATA-v0.1.md",
+    "blob_sha": "28ab22b9fe9e8cb11013905998788b257e0a2f28"
+  }
+}
